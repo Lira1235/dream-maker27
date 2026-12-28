@@ -84,6 +84,19 @@
       cursor: pointer;
     }
 
+    /* 移除點擊後的藍色外框與手機點按高亮 */
+    .mailbox-hit-area path,
+    .inside-image {
+      outline: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .mailbox-hit-area path:focus,
+    .mailbox-hit-area path:focus-visible,
+    .inside-image:focus,
+    .inside-image:focus-visible {
+      outline: none;
+    }
+
     /* 收起時完全隱藏圖片，也不會擋住信箱 */
     .inside-image[hidden] {
       display: none;
@@ -110,13 +123,13 @@
     function openInside() {
       insideImage.hidden = false;
       mailbox.setAttribute("aria-expanded", "true");
-      insideImage.focus({ preventScroll: true });
+
     }
 
     function closeInside() {
       insideImage.hidden = true;
       mailbox.setAttribute("aria-expanded", "false");
-      mailbox.focus({ preventScroll: true });
+
     }
 
     mailbox.addEventListener("click", openInside);
