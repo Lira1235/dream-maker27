@@ -1,44 +1,57 @@
+<!-- 宣告這是一份 HTML 網頁 -->
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+  <!-- 設定中文字元編碼 -->
   <meta charset="UTF-8">
+  <!-- 配合手機與其他裝置的畫面寬度 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 「信箱」顯示在瀏覽器分頁名稱，不顯示在頁面內容 -->
   <title>信箱</title>
+  <!-- 網站圖示：之後可將 favicon.png 換成自己的 PNG 圖檔 -->
+  <link rel="icon" type="image/png" href="favicon.png">
   <style>
+    /* 將邊框和內距計入元素尺寸 */
     * {
       box-sizing: border-box;
     }
 
+    /* 讓頁面填滿視窗，並取消頁面捲動 */
     html,
     body {
       width: 100%;
+      height: 100%;
       min-height: 100%;
       margin: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
     }
 
     body {
+      /* 保留原本的網格置中設定 */
       min-height: 100vh;
+      min-height: 100dvh;
       display: grid;
       place-items: center;
+
+      /* GIF 固定置中、不重複，並鋪滿整個視窗 */
       background-image: url("序列 02.gif");
       background-position: center;
       background-repeat: no-repeat;
       background-size: cover;
       background-attachment: fixed;
+
+      /* 保留原本的白色文字與系統字體設定 */
       color: white;
       font-family: system-ui, sans-serif;
-    }
-
-    h1 {
-      margin: 0;
-      padding: 0.6em 1em;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.45);
-      font-size: clamp(2rem, 8vw, 5rem);
     }
   </style>
 </head>
 <body>
+  <!-- 頁面不顯示「信箱」文字，僅保留 GIF 背景 -->
+</body>
+</html>
+
   <h1>信箱</h1>
 </body>
 </html>
