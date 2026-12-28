@@ -7,11 +7,15 @@
   <!-- 要套用新圖時，請把下面的 "off" 改成 "on"；調整完不用時，請改回 "off" -->
   <script>
     // 防呆開關（只填 "off" 或 "on"）：off = 不套用新圖、維持原本信箱畫面；on = 套用下面兩張新圖
-    const mailboxUpdateSwitch = "on";
+    const mailboxUpdateSwitch = "off";
     // 信箱關閉時顯示的圖（on 時才會套用這個檔名；圖片要放在 HTML 同一個資料夾）
     const mailboxNewClosedImage = "有的關.png";
     // 點信箱後出現的圖（on 時才會套用這個檔名；圖片要放在 HTML 同一個資料夾）
-    const mailboxNewOpenedImage = "有信的開.png.png";
+    const mailboxNewOpenedImage = "有信的開.png";
+    // 新增的圖 3（預先留好，之後填入 PNG 檔名；圖片要放在 HTML 同一個資料夾；目前不影響畫面）
+    const mailboxNewImage3 = "";
+    // 新增的圖 4（預先留好，之後填入 PNG 檔名；圖片要放在 HTML 同一個資料夾；目前不影響畫面）
+    const mailboxNewImage4 = "";
     // 原本信箱畫面（off 時固定使用這兩張，不受上面新圖設定影響）
     const mailboxOriginalClosedImage = "空的關.png";
     const mailboxOriginalOpenedImage = "空的開.png";
@@ -93,14 +97,15 @@
       cursor: pointer;
     }
 
-    /* 點信箱後顯示的圖片：固定在最上層，維持圖片比例 */
+    /* 點信箱後顯示的圖片：與關閉圖用完全相同的定位（cover 置中），點開時不會往右偏 */
     .inside-image {
       position: fixed;
       inset: 0;
       z-index: 3;
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      object-position: center;
       cursor: pointer;
     }
 
