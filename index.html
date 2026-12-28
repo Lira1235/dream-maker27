@@ -56,11 +56,85 @@
       object-position: center;
       pointer-events: none;
     }
+    /* 信箱本體的透明點擊範圍：與上方 PNG 以相同比例置中縮放 */
+    .mailbox-hit-area {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    /* 只有畫出的信箱輪廓可以被點擊，其餘畫面不觸發 */
+    .mailbox-hit-area path {
+      fill: transparent;
+      pointer-events: all;
+      cursor: pointer;
+    }
+
+    /* 點信箱後顯示的圖片：固定在最上層，維持圖片比例 */
+    .inside-image {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+    }
+
+    /* 收起時完全隱藏圖片，也不會擋住信箱 */
+    .inside-image[hidden] {
+      display: none;
+    }
   </style>
 </head>
 <body>
   <!-- PNG 疊在 GIF 上方，透明處可看見下方 GIF -->
   <img class="overlay" src="空的關.png" alt="">
+
+  <!-- 信箱可點範圍：依目前信箱圖片 1080 × 1920 的座標，沿本體畫出透明輪廓，不含下方柱子 -->
+  <svg class="mailbox-hit-area" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice">
+    <path id="mailbox" role="button" tabindex="0" aria-label="開啟信箱" aria-expanded="false"
+      d="M 311 835 L 545 835 L 580 875 L 630 900 L 670 950 L 690 1000 L 714 1075 L 724 1125 L 723 1200 L 713 1250 L 692 1275 L 620 1290 L 550 1290 L 525 1288 L 470 1290 L 400 1294 L 358 1290 L 304 1273 L 235 1250 L 188 1225 L 178 1200 L 177 1150 L 180 1100 L 183 1050 L 185 1000 L 190 975 L 194 950 L 203 925 L 228 900 L 255 875 L 292 850 Z"></path>
+  </svg>
+
+  <!-- 新圖片圖層：換成自己的 inside.png；點圖片可收起 -->
+  <img id="inside-image" class="inside-image" src="空的開.png" alt="" role="button" tabindex="0" aria-label="關閉圖片" hidden>
+  <!-- 控制圖片開啟與收起：點信箱開啟，點出現的圖片收起 -->
+  <script>
+    const mailbox = document.getElementById("mailbox");
+    const insideImage = document.getElementById("inside-image");
+
+    function openInside() {
+      insideImage.hidden = false;
+      mailbox.setAttribute("aria-expanded", "true");
+      insideImage.focus({ preventScroll: true });
+    }
+
+    function closeInside() {
+      insideImage.hidden = true;
+      mailbox.setAttribute("aria-expanded", "false");
+      mailbox.focus({ preventScroll: true });
+    }
+
+    mailbox.addEventListener("click", openInside);
+    insideImage.addEventListener("click", closeInside);
+
+    /* 也可用鍵盤的 Enter 或空白鍵操作，不會在畫面顯示文字 */
+    mailbox.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openInside();
+      }
+    });
+    insideImage.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        closeInside();
+      }
+    });
+  </script>
 </body>
 </html>
-
