@@ -24,6 +24,10 @@
     const mailboxLetterSoundFile = mailboxUpdateSwitch === "on" ? mailboxNewLetterSound : "";
     // 往上滑音效實際使用：on 且有填檔名時才播放；off 或空白時不播放上滑音效
     const mailboxSwipeSoundFile = mailboxUpdateSwitch === "on" ? mailboxNewSwipeSound : "";
+    // 往下滑音效（往下滑關閉信或退回上一階時播放）：之後可換成自己的 MP3 檔名，檔案要放在 HTML 同一個資料夾
+    const mailboxNewSwipeDownSound = "關.mp3";
+    // 往下滑音效實際使用：on 且有填檔名時才播放；off 或空白時不播放往下滑音效
+    const mailboxSwipeDownSoundFile = mailboxUpdateSwitch === "on" ? mailboxNewSwipeDownSound : "";
     // 原本信箱畫面（off 時固定使用這兩張，不受上面新圖設定影響）
     const mailboxOriginalClosedImage = "空的關.png";
     const mailboxOriginalOpenedImage = "空的開.png";
@@ -257,6 +261,8 @@
     /* 點信與往上滑音效：由最上方「可修改區」決定（off 或空白時不建立、也不播放） */
     const letterSound = mailboxLetterSoundFile ? new Audio(mailboxLetterSoundFile) : null;
     const swipeSound = mailboxSwipeSoundFile ? new Audio(mailboxSwipeSoundFile) : null;
+    /* 往下滑音效：由最上方「可修改區」決定（off 或空白時不建立、也不播放） */
+    const swipeDownSound = mailboxSwipeDownSoundFile ? new Audio(mailboxSwipeDownSoundFile) : null;
     function playSound(sound) {
       sound.currentTime = 0;
       const result = sound.play();
@@ -327,23 +333,61 @@
     });
 
     /* 在信封上往上滑出現第四張圖；要滑夠距離、且以向上為主才算，避免誤觸 */
+    /* 往下滑退一階：第四張圖往下滑回信封圖、信封往下滑回有信畫面、信往下滑回關閉信箱，並播放往下滑音效 */
     let envelopeTouchStart = null;
     let lastSwipeTime = 0;
     envelope.addEventListener("pointerdown", (event) => {
       envelopeTouchStart = { x: event.clientX, y: event.clientY };
     });
     envelope.addEventListener("pointerup", (event) => {
-      if (!envelopeTouchStart || mailboxStage !== 3 || !mailboxLetterOpenImage) return;
+      if (!envelopeTouchStart) return;
       const dy = envelopeTouchStart.y - event.clientY;
       const dx = Math.abs(event.clientX - envelopeTouchStart.x);
       envelopeTouchStart = null;
-      if (dy > 50 && dy > dx) {
+      if (mailboxStage === 3 && mailboxLetterOpenImage && dy > 50 && dy > dx) {
         lastSwipeTime = Date.now();
         if (swipeSound) playSound(swipeSound);
         setMailboxStage(4);
+      } else if (mailboxStage === 3 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeDownSound) playSound(swipeDownSound);
+        setMailboxStage(2);
       }
     });
     envelope.addEventListener("pointercancel", () => { envelopeTouchStart = null; });
+    /* 在第四張圖上往下滑回到信封圖（只在第四張圖畫面有效） */
+    let letterOpenTouchStart = null;
+    letterOpenImage.addEventListener("pointerdown", (event) => {
+      letterOpenTouchStart = { x: event.clientX, y: event.clientY };
+    });
+    letterOpenImage.addEventListener("pointerup", (event) => {
+      if (!letterOpenTouchStart) return;
+      const dy = letterOpenTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - letterOpenTouchStart.x);
+      letterOpenTouchStart = null;
+      if (mailboxStage === 4 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeDownSound) playSound(swipeDownSound);
+        setMailboxStage(3);
+      }
+    });
+    letterOpenImage.addEventListener("pointercancel", () => { letterOpenTouchStart = null; });
+    /* 在信上往下滑回關閉信箱（只在有信畫面有效，off 或圖3空白時不觸發） */
+    let letterTouchStart = null;
+    letter.addEventListener("pointerdown", (event) => {
+      letterTouchStart = { x: event.clientX, y: event.clientY };
+    });
+    letter.addEventListener("pointerup", (event) => {
+      if (!letterTouchStart) return;
+      const dy = letterTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - letterTouchStart.x);
+      letterTouchStart = null;
+      if (mailboxStage === 2 && mailboxEnvelopeImage && dy < -50 && -dy > dx) {
+        if (swipeDownSound) playSound(swipeDownSound);
+        closeInside();
+      }
+    });
+    letter.addEventListener("pointercancel", () => { letterTouchStart = null; });
 
     /* 點信封（或信封圖其他位置）回到上一層：有信的畫面；剛滑完的點按不算，避免滑完又被點回去 */
     function backFromEnvelope() {
@@ -352,9 +396,9 @@
     envelope.addEventListener("click", backFromEnvelope);
     envelopeImage.addEventListener("click", backFromEnvelope);
 
-    /* 點第四張圖回到上一層：信封圖 */
+    /* 點第四張圖回到上一層：信封圖；剛往下滑完的點按不算，避免滑完又被點回去 */
     letterOpenImage.addEventListener("click", () => {
-      if (mailboxStage === 4) setMailboxStage(3);
+      if (mailboxStage === 4 && Date.now() - lastSwipeTime > 300) setMailboxStage(3);
     });
 
     /* 鍵盤操作：信件、信封與第四張圖也可用 Enter 或空白鍵前進／回到上一層 */
@@ -376,7 +420,7 @@
     letterOpenImage.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        if (mailboxStage === 4) setMailboxStage(3);
+        if (mailboxStage === 4 && Date.now() - lastSwipeTime > 300) setMailboxStage(3);
       }
     });
 
