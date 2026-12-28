@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- 「信箱」顯示在瀏覽器分頁名稱，不顯示在頁面內容 -->
   <title>信箱</title>
-  <!-- 網站圖示：之後可將 favicon.png 換成自己的 PNG 圖檔 -->
+  <!-- 網站圖示：之後可將 logo.png 換成自己的 PNG 圖檔 -->
   <link rel="icon" type="image/png" href="logo.png">
   <style>
     /* 將邊框和內距計入元素尺寸 */
@@ -45,14 +45,22 @@
       color: white;
       font-family: system-ui, sans-serif;
     }
+    /* PNG 圖層：固定在 GIF 上方，置中滿版並維持圖片比例 */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
-  <!-- 頁面不顯示「信箱」文字，僅保留 GIF 背景 -->
-</body>
-</html>
-
-  <h1>信箱</h1>
+  <!-- PNG 疊在 GIF 上方，透明處可看見下方 GIF -->
+  <img class="overlay" src="overlay.png" alt="">
 </body>
 </html>
 
