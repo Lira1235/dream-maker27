@@ -2,6 +2,13 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
+<!-- ★★★ 可調整區（只改這裡）★★★ -->
+  <!-- 換圖方式：把下面兩張圖的檔名換成自己的 PNG 檔名即可；圖片要放在 HTML 同一個資料夾 -->
+  <!-- 1. 信箱關閉時顯示的圖 -->
+  const mailboxClosedImage = "有的關.png";
+  <!-- 2. 點信箱後出現的圖 -->
+  const mailboxOpenedImage = "有的開.png";
+  <!-- ★★★ 可調整區結束 ★★★ -->
   <!-- 設定中文字元編碼 -->
   <meta charset="UTF-8">
   <!-- 配合手機與其他裝置的畫面寬度 -->
@@ -107,7 +114,8 @@
 </head>
 <body>
   <!-- PNG 疊在 GIF 上方，透明處可看見下方 GIF -->
-  <img class="overlay" src="空的關.png" alt="">
+  <!-- 疊在 GIF 上方的信箱圖（關閉時）：檔名集中在最上方的「可調整區」 mailboxClosedImage 設定 -->
+  <img class="overlay" alt="">
 
   <!-- 信箱可點範圍：依目前信箱圖片 1080 × 1920 的座標，沿本體畫出透明輪廓，不含下方柱子 -->
   <svg class="mailbox-hit-area" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice">
@@ -116,11 +124,15 @@
   </svg>
 
   <!-- 新圖片圖層：換成自己的 inside.png；點圖片可收起 -->
-  <img id="inside-image" class="inside-image" src="空的開.png" alt="" role="button" tabindex="0" aria-label="關閉圖片" hidden>
+  <!-- 點信箱後出現的圖（開啟時）：檔名集中在最上方的「可調整區」 mailboxOpenedImage 設定 -->
+  <img id="inside-image" class="inside-image" alt="" role="button" tabindex="0" aria-label="關閉圖片" hidden>
   <!-- 控制圖片開啟與收起：點信箱開啟，點出現的圖片收起 -->
   <script>
     const mailbox = document.getElementById("mailbox");
     const insideImage = document.getElementById("inside-image");
+      /* 信箱兩張圖：從最上方「可調整區」讀取檔名，不必再到 HTML 各處改 */
+    document.querySelector(".overlay").src = mailboxClosedImage;
+    insideImage.src = mailboxOpenedImage;
     /* 開啟與關閉音效：之後可把 open.mp3、close.mp3 換成自己的兩個音檔 */
     const openSound = new Audio("開.mp3");
     const closeSound = new Audio("關.mp3");
