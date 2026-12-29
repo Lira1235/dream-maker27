@@ -7,7 +7,7 @@
   <!-- 要套用新圖時，請把下面的 "off" 改成 "on"；調整完不用時，請改回 "off" -->
   <script>
     // 防呆開關（只填 "off" 或 "on"）：off = 不套用新圖、維持原本信箱畫面；on = 套用下面四張新圖與第三、四張圖互動
-    const mailboxUpdateSwitch = "on";
+    const mailboxUpdateSwitch = "off";
     // 信箱關閉時顯示的圖（on 時才會套用這個檔名；圖片要放在 HTML 同一個資料夾）
     const mailboxNewClosedImage = "有的關.png";
     // 點信箱後出現的替換圖清單（共 5 張，之後可換成自己的 PNG 檔名；防呆 off 時才會套用這個替換功能，on 時不套用，圖片要放在 HTML 同一個資料夾）
@@ -241,6 +241,17 @@
       touch-action: none;
     }
 
+    /* 安卓相容：信封、信與第四、五圖的容器與圖片本身都禁止瀏覽器接手觸控捲動，避免滑出範圍時被系統取消手勢 */
+    .letter-hit-area,
+    .envelope-hit-area,
+    .letter-hit-area path,
+    .envelope-hit-area path,
+    .envelope-image,
+    .letter-open-image,
+    .fifth-image {
+      touch-action: none;
+    }
+
     /* 移除點信與點信封時的藍色外框與手機點按高亮 */
     .letter-hit-area path,
     .envelope-hit-area path,
@@ -397,6 +408,11 @@
     /* 往下滑退一階：第四張圖往下滑回信封圖、信封往下滑回有信畫面、信往下滑回關閉信箱，並播放往下滑音效 */
     let envelopeTouchStart = null;
     let lastSwipeTime = 0;
+    // 安卓相容：只要在信封、第四圖、第五圖或信的範圍內碰到手指，就先阻止瀏覽器接手捲動或下拉刷新
+    // 關鍵：touchmove 監聽必須是非 passive 才能呼叫 preventDefault；iOS Safari 與 Samsung Internet 都支援這個選項
+    [envelope, letterOpenImage, fifthImage, letter].forEach((swipeTarget) => {
+      swipeTarget.addEventListener("touchmove", (event) => { event.preventDefault(); }, { passive: false });
+    });
     envelope.addEventListener("pointerdown", (event) => {
       envelopeTouchStart = { x: event.clientX, y: event.clientY };
       // 安卓相容：把這次觸控鎖定在信封範圍，滑出範圍或系統接手捲動時也能收到結束事件（不改變滑鼠與 iOS 行為）
@@ -405,8 +421,12 @@
       }
     });
     // 安卓相容：手指移動時就先判定，系統若接手捲動而取消 pointerup，仍能在移動中完成上滑／下滑（門檻與方向判定與放開時相同）
+    // 小步累積：若起始座標已被系統取消事件遺失，每次移動超過 8px 就把目前位置當新的起始點，持續累積到 50px 也算完成（仍需以向上為主）
     envelope.addEventListener("pointermove", (event) => {
-      if (!envelopeTouchStart) return;
+      if (!envelopeTouchStart) {
+        envelopeTouchStart = { x: event.clientX, y: event.clientY };
+        return;
+      }
       const dy = envelopeTouchStart.y - event.clientY;
       const dx = Math.abs(event.clientX - envelopeTouchStart.x);
       if (mailboxStage === 3 && mailboxLetterOpenImage && dy > 50 && dy > dx) {
@@ -436,7 +456,50 @@
         setMailboxStage(2);
       }
     });
-    envelope.addEventListener("pointercancel", () => { envelopeTouchStart = null; });
+    envelope.addEventListener("pointercancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
+    // 安卓相容（Touch Events）：有些安卓瀏覽器（Samsung Internet／WebView）不會送 pointermove，改用 touch 事件取得座標
+    envelope.addEventListener("touchstart", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (touch) envelopeTouchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    envelope.addEventListener("touchmove", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (!touch) return;
+      if (!envelopeTouchStart) {
+        envelopeTouchStart = { x: touch.clientX, y: touch.clientY };
+        return;
+      }
+      const dy = envelopeTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - envelopeTouchStart.x);
+      if (mailboxStage === 3 && mailboxLetterOpenImage && dy > 50 && dy > dx) {
+        envelopeTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeSound) playSound(swipeSound);
+        setMailboxStage(4);
+      } else if (mailboxStage === 3 && dy < -50 && -dy > dx) {
+        envelopeTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (envelopeBackSound) playSound(envelopeBackSound);
+        setMailboxStage(2);
+      }
+    }, { passive: false });
+    envelope.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (!touch || !envelopeTouchStart) return;
+      const dy = envelopeTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - envelopeTouchStart.x);
+      envelopeTouchStart = null;
+      if (mailboxStage === 3 && mailboxLetterOpenImage && dy > 50 && dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeSound) playSound(swipeSound);
+        setMailboxStage(4);
+      } else if (mailboxStage === 3 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (envelopeBackSound) playSound(envelopeBackSound);
+        setMailboxStage(2);
+      }
+    }, { passive: true });
+    envelope.addEventListener("touchcancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
     /* 在第四張圖上往下滑回到信封圖（只在第四張圖畫面有效） */
     let letterOpenTouchStart = null;
     letterOpenImage.addEventListener("pointerdown", (event) => {
@@ -484,7 +547,52 @@
         setMailboxStage(3);
       }
     });
-    letterOpenImage.addEventListener("pointercancel", () => { letterOpenTouchStart = null; });
+    letterOpenImage.addEventListener("pointercancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
+    // 安卓相容（Touch Events）：第四圖改用 touch 事件取得座標，門檻與方向判定與 pointer 相同；第五圖未載入時不前進
+    letterOpenImage.addEventListener("touchstart", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (touch) letterOpenTouchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    letterOpenImage.addEventListener("touchmove", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (!touch || !letterOpenTouchStart) return;
+      const dy = letterOpenTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - letterOpenTouchStart.x);
+      if (mailboxStage === 4 && dy > 50 && dy > dx) {
+        // 第五張圖片已成功載入時才前進；檔案未提供或載入失敗時維持第四張圖
+        if (mailboxFifthImage && fifthImage.complete && fifthImage.naturalWidth > 0) {
+          letterOpenTouchStart = null;
+          lastSwipeTime = Date.now();
+          if (swipeUp5Sound) playSound(swipeUp5Sound);
+          setMailboxStage(5);
+        }
+      } else if (mailboxStage === 4 && dy < -50 && -dy > dx) {
+        letterOpenTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeDownSound) playSound(swipeDownSound);
+        setMailboxStage(3);
+      }
+    }, { passive: false });
+    letterOpenImage.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (!touch || !letterOpenTouchStart) return;
+      const dy = letterOpenTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - letterOpenTouchStart.x);
+      letterOpenTouchStart = null;
+      if (mailboxStage === 4 && dy > 50 && dy > dx) {
+        // 第五張圖片已成功載入時才前進；檔案未提供或載入失敗時維持第四張圖
+        if (mailboxFifthImage && fifthImage.complete && fifthImage.naturalWidth > 0) {
+          lastSwipeTime = Date.now();
+          if (swipeUp5Sound) playSound(swipeUp5Sound);
+          setMailboxStage(5);
+        }
+      } else if (mailboxStage === 4 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeDownSound) playSound(swipeDownSound);
+        setMailboxStage(3);
+      }
+    }, { passive: true });
+    letterOpenImage.addEventListener("touchcancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
 
     /* 在第五張圖上往下滑回到第四張圖（只在第五張圖畫面有效） */
     let fifthTouchStart = null;
@@ -518,7 +626,37 @@
         setMailboxStage(4);
       }
     });
-    fifthImage.addEventListener("pointercancel", () => { fifthTouchStart = null; });
+    fifthImage.addEventListener("pointercancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
+    // 安卓相容（Touch Events）：第五圖改用 touch 事件取得座標，往下滑回到第四張圖（只退一階）
+    fifthImage.addEventListener("touchstart", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (touch) fifthTouchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    fifthImage.addEventListener("touchmove", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (!touch || !fifthTouchStart) return;
+      const dy = fifthTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - fifthTouchStart.x);
+      if (mailboxStage === 5 && dy < -50 && -dy > dx) {
+        fifthTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeDown5Sound) playSound(swipeDown5Sound);
+        setMailboxStage(4);
+      }
+    }, { passive: false });
+    fifthImage.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (!touch || !fifthTouchStart) return;
+      const dy = fifthTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - fifthTouchStart.x);
+      fifthTouchStart = null;
+      if (mailboxStage === 5 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeDown5Sound) playSound(swipeDown5Sound);
+        setMailboxStage(4);
+      }
+    }, { passive: true });
+    fifthImage.addEventListener("touchcancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
 
     /* 點第五張圖回到上一層：第四張圖；剛往下滑完的點按不算，避免滑完又被點回去 */
     fifthImage.addEventListener("click", () => {
@@ -554,7 +692,35 @@
         closeInside();
       }
     });
-    letter.addEventListener("pointercancel", () => { letterTouchStart = null; });
+    letter.addEventListener("pointercancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
+    // 安卓相容（Touch Events）：信的範圍改用 touch 事件取得座標，往下滑關閉信箱
+    letter.addEventListener("touchstart", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (touch) letterTouchStart = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    letter.addEventListener("touchmove", (event) => {
+      const touch = event.touches && event.touches[0];
+      if (!touch || !letterTouchStart) return;
+      const dy = letterTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - letterTouchStart.x);
+      if (mailboxStage === 2 && mailboxEnvelopeImage && dy < -50 && -dy > dx) {
+        letterTouchStart = null;
+        if (swipeDownSound) playSound(swipeDownSound);
+        closeInside();
+      }
+    }, { passive: false });
+    letter.addEventListener("touchend", (event) => {
+      const touch = event.changedTouches && event.changedTouches[0];
+      if (!touch || !letterTouchStart) return;
+      const dy = letterTouchStart.y - touch.clientY;
+      const dx = Math.abs(touch.clientX - letterTouchStart.x);
+      letterTouchStart = null;
+      if (mailboxStage === 2 && mailboxEnvelopeImage && dy < -50 && -dy > dx) {
+        if (swipeDownSound) playSound(swipeDownSound);
+        closeInside();
+      }
+    }, { passive: true });
+    letter.addEventListener("touchcancel", () => {}); // 安卓相容：系統接手取消時不清除起始座標，後續移動仍可判定達門檻
 
     /* 點信封（或信封圖其他位置）回到上一層：有信的畫面；剛滑完的點按不算，避免滑完又被點回去 */
     function backFromEnvelope() {
