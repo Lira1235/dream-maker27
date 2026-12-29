@@ -16,6 +16,8 @@
     const mailboxNewImage3 = "信關.png";
     // 第四張圖（在信封上往上滑後出現的圖）：之後可換成自己的 PNG 檔名，圖片要放在 HTML 同一個資料夾
     const mailboxNewImage4 = "信開.png";
+    // 第五張圖（在第四張圖上往上滑後出現的圖）：之後可換成自己的 PNG 檔名，圖片要放在 HTML 同一個資料夾
+    const mailboxNewImage5 = "信.png";
     // 點信音效（點到信、出現第三張信封圖時播放）：之後可換成自己的 MP3 檔名，檔案要放在 HTML 同一個資料夾
     const mailboxNewLetterSound = "收信.mp3";
     // 往上滑音效（在信封上往上滑、出現第四張圖時播放）：之後可換成自己的 MP3 檔名，檔案要放在 HTML 同一個資料夾
@@ -32,6 +34,14 @@
     const mailboxEnvelopeBackSoundFile = mailboxUpdateSwitch === "on" ? mailboxNewEnvelopeBackSound : "";
     // 往下滑音效實際使用：on 且有填檔名時才播放；off 或空白時不播放往下滑音效
     const mailboxSwipeDownSoundFile = mailboxUpdateSwitch === "on" ? mailboxNewSwipeDownSound : "";
+    // 第五張圖往上滑音效（在第四張圖上往上滑、出現第五張圖時播放）：之後可換成自己的 MP3 檔名，檔案要放在 HTML 同一個資料夾
+    const mailboxNewSwipeUp5Sound = "展信.mp3";
+    // 第五張圖往下滑音效（在第五張圖上往下滑、回到第四張圖時播放）：之後可換成自己的 MP3 檔名，檔案要放在 HTML 同一個資料夾
+    const mailboxNewSwipeDown5Sound = "展信.mp3";
+    // 第五張圖往上滑音效實際使用：on 且有填檔名時才播放；off 或空白時不播放第五張圖上滑音效
+    const mailboxSwipeUp5SoundFile = mailboxUpdateSwitch === "on" ? mailboxNewSwipeUp5Sound : "";
+    // 第五張圖往下滑音效實際使用：on 且有填檔名時才播放；off 或空白時不播放第五張圖下滑音效
+    const mailboxSwipeDown5SoundFile = mailboxUpdateSwitch === "on" ? mailboxNewSwipeDown5Sound : "";
     // 原本信箱畫面（off 時固定使用這兩張，不受上面新圖設定影響）
     const mailboxOriginalClosedImage = "空的關.png";
     const mailboxOriginalOpenedImage = "空的開.png";
@@ -42,6 +52,8 @@
     const mailboxEnvelopeImage = mailboxUpdateSwitch === "on" ? mailboxNewImage3 : "";
     // 第四張圖實際使用：on 且圖4有填檔名時才用圖4；off 或圖4空白時不顯示第四張圖
     const mailboxLetterOpenImage = mailboxUpdateSwitch === "on" ? mailboxNewImage4 : "";
+    // 第五張圖實際使用：on 且圖5有填檔名時才用圖5；off 或圖5空白時不顯示第五張圖
+    const mailboxFifthImage = mailboxUpdateSwitch === "on" ? mailboxNewImage5 : "";
   </script>
   <!-- ★★★ 可修改區結束 ★★★ -->
   <!-- 設定中文字元編碼 -->
@@ -204,18 +216,33 @@
       touch-action: none;
     }
 
+    /* 第五張圖：與其他圖用完全相同的定位（cover 置中），點一下回到上一層（第四張圖） */
+    .fifth-image {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
     /* 移除點信與點信封時的藍色外框與手機點按高亮 */
     .letter-hit-area path,
     .envelope-hit-area path,
     .envelope-image,
-    .letter-open-image {
+    .letter-open-image,
+    .fifth-image {
       outline: none;
       -webkit-tap-highlight-color: transparent;
     }
 
     /* 收起時完全隱藏第三、四張圖 */
     .envelope-image[hidden],
-    .letter-open-image[hidden] {
+    .letter-open-image[hidden],
+    .fifth-image[hidden] {
       display: none;
     }
   </style>
@@ -249,6 +276,9 @@
   <!-- 第四張圖：在信封上往上滑後出現，由最上方「可修改區」的圖4變數決定檔名（off 或圖4空白時不顯示）；點一下回到上一層（信封圖） -->
   <img id="letter-open-image" class="letter-open-image" alt="" role="button" tabindex="0" aria-label="回到信封" hidden>
 
+  <!-- 第五張圖：在第四張圖上往上滑後出現，由最上方「可修改區」的圖5變數決定檔名（off 或圖5空白時不顯示）；點一下回到上一層（第四張圖） -->
+  <img id="fifth-image" class="fifth-image" alt="" role="button" tabindex="0" aria-label="回到第四張圖" hidden>
+
   <!-- 新圖片圖層：換成自己的 inside.png；點圖片可收起 -->
   <!-- 點信箱後出現的圖（開啟時）：由最上方「可修改區」防呆開關決定實際檔名（off = 原本圖、on = 新圖） -->
   <img id="inside-image" class="inside-image" alt="" role="button" tabindex="0" aria-label="關閉圖片" hidden>
@@ -269,6 +299,9 @@
     const swipeDownSound = mailboxSwipeDownSoundFile ? new Audio(mailboxSwipeDownSoundFile) : null;
     /* 信封返回音效：由最上方「可修改區」決定（off 或空白時不建立、也不播放） */
     const envelopeBackSound = mailboxEnvelopeBackSoundFile ? new Audio(mailboxEnvelopeBackSoundFile) : null;
+    /* 第五張圖上滑與下滑音效：由最上方「可修改區」決定（off 或空白時不建立、也不播放） */
+    const swipeUp5Sound = mailboxSwipeUp5SoundFile ? new Audio(mailboxSwipeUp5SoundFile) : null;
+    const swipeDown5Sound = mailboxSwipeDown5SoundFile ? new Audio(mailboxSwipeDown5SoundFile) : null;
     function playSound(sound) {
       sound.currentTime = 0;
       const result = sound.play();
@@ -306,16 +339,19 @@
       }
     });
 
-    /* ★★★ 第三、四張圖的階段控制 ★★★ */
-    /* 流程：1 關閉信箱 → 2 點信箱（有信畫面）→ 3 點信（信封圖）→ 4 在信封上往上滑（第四張圖） */
-    /* 回上一層：點第四張圖回到信封圖、點信封回到有信畫面、點有信畫面（信以外）回到關閉信箱 */
+    /* ★★★ 第三、四、五張圖的階段控制 ★★★ */
+    /* 流程：1 關閉信箱 → 2 點信箱（有信畫面）→ 3 點信（信封圖）→ 4 在信封上往上滑（第四張圖）→ 5 在第四張圖上往上滑（第五張圖） */
+    /* 回上一層：點第五張圖回到第四張圖、點第四張圖回到信封圖、點信封回到有信畫面、點有信畫面（信以外）回到關閉信箱 */
     const letter = document.getElementById("letter");
     const envelope = document.getElementById("envelope");
     const envelopeImage = document.getElementById("envelope-image");
     const letterOpenImage = document.getElementById("letter-open-image");
+    const fifthImage = document.getElementById("fifth-image");
     /* 第三、四張圖檔名：on 且可修改區有填才套用；off 或空白時保持原本兩張圖畫面 */
     if (mailboxEnvelopeImage) envelopeImage.src = mailboxEnvelopeImage;
     if (mailboxLetterOpenImage) letterOpenImage.src = mailboxLetterOpenImage;
+    /* 第五張圖檔名：on 且可修改區有填才套用；off 或空白時不顯示第五張圖 */
+    if (mailboxFifthImage) fifthImage.src = mailboxFifthImage;
 
     let mailboxStage = 1;
 
@@ -323,6 +359,7 @@
       mailboxStage = stage;
       envelopeImage.hidden = stage !== 3;
       letterOpenImage.hidden = stage !== 4;
+      fifthImage.hidden = stage !== 5;
       /* 信的可點範圍只在階段 2 有效，避免擋住信箱點擊 */
       letter.style.pointerEvents = stage === 2 && mailboxEnvelopeImage ? "all" : "none";
       /* 信封可點範圍只在階段 3 有效 */
@@ -371,13 +408,43 @@
       const dy = letterOpenTouchStart.y - event.clientY;
       const dx = Math.abs(event.clientX - letterOpenTouchStart.x);
       letterOpenTouchStart = null;
-      if (mailboxStage === 4 && dy < -50 && -dy > dx) {
+      if (mailboxStage === 4 && dy > 50 && dy > dx) {
+        lastSwipeTime = Date.now();
+        // 第五張圖片已成功載入時才前進；檔案未提供或載入失敗時維持第四張圖
+        if (mailboxFifthImage && fifthImage.complete && fifthImage.naturalWidth > 0) {
+          if (swipeUp5Sound) playSound(swipeUp5Sound);
+          setMailboxStage(5);
+        }
+      } else if (mailboxStage === 4 && dy < -50 && -dy > dx) {
         lastSwipeTime = Date.now();
         if (swipeDownSound) playSound(swipeDownSound);
         setMailboxStage(3);
       }
     });
     letterOpenImage.addEventListener("pointercancel", () => { letterOpenTouchStart = null; });
+
+    /* 在第五張圖上往下滑回到第四張圖（只在第五張圖畫面有效） */
+    let fifthTouchStart = null;
+    fifthImage.addEventListener("pointerdown", (event) => {
+      fifthTouchStart = { x: event.clientX, y: event.clientY };
+    });
+    fifthImage.addEventListener("pointerup", (event) => {
+      if (!fifthTouchStart) return;
+      const dy = fifthTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - fifthTouchStart.x);
+      fifthTouchStart = null;
+      if (mailboxStage === 5 && dy < -50 && -dy > dx) {
+        lastSwipeTime = Date.now();
+        if (swipeDown5Sound) playSound(swipeDown5Sound);
+        setMailboxStage(4);
+      }
+    });
+    fifthImage.addEventListener("pointercancel", () => { fifthTouchStart = null; });
+
+    /* 點第五張圖回到上一層：第四張圖；剛往下滑完的點按不算，避免滑完又被點回去 */
+    fifthImage.addEventListener("click", () => {
+      if (mailboxStage === 5 && Date.now() - lastSwipeTime > 300) setMailboxStage(4);
+    });
     /* 在信上往下滑回關閉信箱（只在有信畫面有效，off 或圖3空白時不觸發） */
     let letterTouchStart = null;
     letter.addEventListener("pointerdown", (event) => {
@@ -432,9 +499,14 @@
         if (mailboxStage === 4 && Date.now() - lastSwipeTime > 300) setMailboxStage(3);
       }
     });
+    fifthImage.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (mailboxStage === 5 && Date.now() - lastSwipeTime > 300) setMailboxStage(4);
+      }
+    });
 
     setMailboxStage(1);
   </script>
 </body>
 </html>
-
