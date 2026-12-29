@@ -10,8 +10,14 @@
     const mailboxUpdateSwitch = "off";
     // 信箱關閉時顯示的圖（on 時才會套用這個檔名；圖片要放在 HTML 同一個資料夾）
     const mailboxNewClosedImage = "有的關.png";
-    // 點信箱後出現的圖（on 時才會套用這個檔名；圖片要放在 HTML 同一個資料夾）
-    const mailboxNewOpenedImage = "有信的開.png";
+    // 點信箱後出現的替換圖清單（共 5 張，暫用佔位檔名，之後換成自己的 PNG 檔名；防呆 off 時才會套用這個替換功能，on 時不套用，圖片要放在 HTML 同一個資料夾）
+    const mailboxReplacementImage1 = "暫用替換圖1.png";
+    const mailboxReplacementImage2 = "暫用替換圖2.png";
+    const mailboxReplacementImage3 = "暫用替換圖3.png";
+    const mailboxReplacementImage4 = "暫用替換圖4.png";
+    const mailboxReplacementImage5 = "暫用替換圖5.png";
+    // 第二張圖替換機率（0 到 1 之間的小數；0.5 = 50%）：進入第二階段（點信箱）時先以此機率決定要不要替換，觸發時再隨機從上面 5 張選一張顯示，其餘機率顯示「有信的開.png」；防呆 off 時才套用機率，on 時不套用機率
+    const mailboxNewOpenedImageChance = 0.5;
     // 第三張圖（點信後出現的信封圖）：之後可換成自己的 PNG 檔名，圖片要放在 HTML 同一個資料夾
     const mailboxNewImage3 = "信關.png";
     // 第四張圖（在信封上往上滑後出現的圖）：之後可換成自己的 PNG 檔名，圖片要放在 HTML 同一個資料夾
@@ -45,9 +51,15 @@
     // 原本信箱畫面（off 時固定使用這兩張，不受上面新圖設定影響）
     const mailboxOriginalClosedImage = "空的關.png";
     const mailboxOriginalOpenedImage = "空的開.png";
-    // 依防呆開關決定實際使用的兩張圖：on 才用新圖，off 用原本圖
+    // 依防呆開關決定實際使用的兩張圖：關閉圖 on 才用新圖、off 用原本圖；點開圖則相反，off 才用替換清單第一張、on 維持「有信的開.png」（進入第二階段時再依機率切換）
     const mailboxClosedImage = mailboxUpdateSwitch === "on" ? mailboxNewClosedImage : mailboxOriginalClosedImage;
-    const mailboxOpenedImage = mailboxUpdateSwitch === "on" ? mailboxNewOpenedImage : mailboxOriginalOpenedImage;
+    const mailboxOpenedImage = mailboxUpdateSwitch === "off" ? mailboxReplacementImage1 : "有信的開.png";
+    // 第二張圖替換清單實際使用：防呆 off 時才套用上面 5 張（自動去掉空白檔名）；on 時為空清單、不套用替換
+    const mailboxReplacementImages = mailboxUpdateSwitch === "off" ? [mailboxReplacementImage1, mailboxReplacementImage2, mailboxReplacementImage3, mailboxReplacementImage4, mailboxReplacementImage5].filter((name) => name) : [];
+    // 第二張圖替換機率實際使用：防呆 off 時才套用可修改區的機率（自動夾在 0 到 1 之間）；on 時不套用、機率視為 0
+    const mailboxOpenedImageChance = mailboxUpdateSwitch === "off" ? Math.min(1, Math.max(0, mailboxNewOpenedImageChance)) : 0;
+    // 第二階段維持顯示的圖（機率未中替換圖時、或防呆 on 不套用替換時用這張）：維持「有信的開.png」
+    const mailboxOpenedFallbackImage = "有信的開.png";
     // 第三張圖實際使用：on 且圖3有填檔名時才用圖3；off 或圖3空白時不顯示第三張圖
     const mailboxEnvelopeImage = mailboxUpdateSwitch === "on" ? mailboxNewImage3 : "";
     // 第四張圖實際使用：on 且圖4有填檔名時才用圖4；off 或圖4空白時不顯示第四張圖
@@ -357,6 +369,12 @@
 
     function setMailboxStage(stage) {
       mailboxStage = stage;
+      /* 進入第二階段時先擲機率：防呆 off 且替換清單非空時，機率觸發才從 5 張替換圖隨機選一張顯示，未觸發顯示「有信的開.png」；on 或清單空白時不套用替換、維持「有信的開.png」（每次進入只擲一次機率） */
+      if (stage === 2) {
+        const useReplacement = mailboxUpdateSwitch === "off" && mailboxReplacementImages.length > 0 && Math.random() < mailboxOpenedImageChance;
+        const replacementIndex = useReplacement ? Math.floor(Math.random() * mailboxReplacementImages.length) : 0;
+        insideImage.src = useReplacement ? mailboxReplacementImages[replacementIndex] : mailboxOpenedFallbackImage;
+      }
       envelopeImage.hidden = stage !== 3;
       letterOpenImage.hidden = stage !== 4;
       fifthImage.hidden = stage !== 5;
@@ -510,3 +528,4 @@
   </script>
 </body>
 </html>
+
