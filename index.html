@@ -399,6 +399,27 @@
     let lastSwipeTime = 0;
     envelope.addEventListener("pointerdown", (event) => {
       envelopeTouchStart = { x: event.clientX, y: event.clientY };
+      // 安卓相容：把這次觸控鎖定在信封範圍，滑出範圍或系統接手捲動時也能收到結束事件（不改變滑鼠與 iOS 行為）
+      if (event.pointerId !== undefined) {
+        try { envelope.setPointerCapture(event.pointerId); } catch (error) {}
+      }
+    });
+    // 安卓相容：手指移動時就先判定，系統若接手捲動而取消 pointerup，仍能在移動中完成上滑／下滑（門檻與方向判定與放開時相同）
+    envelope.addEventListener("pointermove", (event) => {
+      if (!envelopeTouchStart) return;
+      const dy = envelopeTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - envelopeTouchStart.x);
+      if (mailboxStage === 3 && mailboxLetterOpenImage && dy > 50 && dy > dx) {
+        envelopeTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeSound) playSound(swipeSound);
+        setMailboxStage(4);
+      } else if (mailboxStage === 3 && dy < -50 && -dy > dx) {
+        envelopeTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (envelopeBackSound) playSound(envelopeBackSound);
+        setMailboxStage(2);
+      }
     });
     envelope.addEventListener("pointerup", (event) => {
       if (!envelopeTouchStart) return;
@@ -420,6 +441,30 @@
     let letterOpenTouchStart = null;
     letterOpenImage.addEventListener("pointerdown", (event) => {
       letterOpenTouchStart = { x: event.clientX, y: event.clientY };
+      // 安卓相容：把這次觸控鎖定在第四張圖，滑出範圍或系統接手捲動時也能收到結束事件（不改變滑鼠與 iOS 行為）
+      if (event.pointerId !== undefined) {
+        try { letterOpenImage.setPointerCapture(event.pointerId); } catch (error) {}
+      }
+    });
+    // 安卓相容：手指移動時就先判定（門檻與方向判定與放開時相同；第五圖未載入時不前進）
+    letterOpenImage.addEventListener("pointermove", (event) => {
+      if (!letterOpenTouchStart) return;
+      const dy = letterOpenTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - letterOpenTouchStart.x);
+      if (mailboxStage === 4 && dy > 50 && dy > dx) {
+        // 第五張圖片已成功載入時才前進；檔案未提供或載入失敗時維持第四張圖
+        if (mailboxFifthImage && fifthImage.complete && fifthImage.naturalWidth > 0) {
+          letterOpenTouchStart = null;
+          lastSwipeTime = Date.now();
+          if (swipeUp5Sound) playSound(swipeUp5Sound);
+          setMailboxStage(5);
+        }
+      } else if (mailboxStage === 4 && dy < -50 && -dy > dx) {
+        letterOpenTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeDownSound) playSound(swipeDownSound);
+        setMailboxStage(3);
+      }
     });
     letterOpenImage.addEventListener("pointerup", (event) => {
       if (!letterOpenTouchStart) return;
@@ -445,6 +490,22 @@
     let fifthTouchStart = null;
     fifthImage.addEventListener("pointerdown", (event) => {
       fifthTouchStart = { x: event.clientX, y: event.clientY };
+      // 安卓相容：把這次觸控鎖定在第五張圖，滑出範圍或系統接手捲動時也能收到結束事件（不改變滑鼠與 iOS 行為）
+      if (event.pointerId !== undefined) {
+        try { fifthImage.setPointerCapture(event.pointerId); } catch (error) {}
+      }
+    });
+    // 安卓相容：手指移動時就先判定往下滑回到第四張圖（門檻與方向判定與放開時相同）
+    fifthImage.addEventListener("pointermove", (event) => {
+      if (!fifthTouchStart) return;
+      const dy = fifthTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - fifthTouchStart.x);
+      if (mailboxStage === 5 && dy < -50 && -dy > dx) {
+        fifthTouchStart = null;
+        lastSwipeTime = Date.now();
+        if (swipeDown5Sound) playSound(swipeDown5Sound);
+        setMailboxStage(4);
+      }
     });
     fifthImage.addEventListener("pointerup", (event) => {
       if (!fifthTouchStart) return;
@@ -467,6 +528,21 @@
     let letterTouchStart = null;
     letter.addEventListener("pointerdown", (event) => {
       letterTouchStart = { x: event.clientX, y: event.clientY };
+      // 安卓相容：把這次觸控鎖定在信的範圍，滑出範圍或系統接手捲動時也能收到結束事件（不改變滑鼠與 iOS 行為）
+      if (event.pointerId !== undefined) {
+        try { letter.setPointerCapture(event.pointerId); } catch (error) {}
+      }
+    });
+    // 安卓相容：手指移動時就先判定往下滑關閉信箱（門檻與方向判定與放開時相同）
+    letter.addEventListener("pointermove", (event) => {
+      if (!letterTouchStart) return;
+      const dy = letterTouchStart.y - event.clientY;
+      const dx = Math.abs(event.clientX - letterTouchStart.x);
+      if (mailboxStage === 2 && mailboxEnvelopeImage && dy < -50 && -dy > dx) {
+        letterTouchStart = null;
+        if (swipeDownSound) playSound(swipeDownSound);
+        closeInside();
+      }
     });
     letter.addEventListener("pointerup", (event) => {
       if (!letterTouchStart) return;
